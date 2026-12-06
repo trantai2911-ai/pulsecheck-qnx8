@@ -1,0 +1,29 @@
+{
+  "name": "pulsecheck-qnx8",
+  "version": "1.0.0",
+  "description": "Host-based QNX SDP 8.0 static safety analyzer, mkifs .build image auditor, QNX 7.1->8.0 migration linter, and QEMU/qcc scaffolding workbench",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "pulsecheck-qnx8": "./bin/pulsecheck-qnx8.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "audit:samples": "node bin/pulsecheck-qnx8.mjs scan examples/qnx8-samples",
+    "audit:sarif": "node bin/pulsecheck-qnx8.mjs scan examples/qnx8-samples --format sarif --out demo/qnx8-audit.sarif.json"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "qnx",
+    "qnx8",
+    "rtos",
+    "mkifs",
+    "qcc",
+    "static-analysis",
+    "sarif",
+    "embedded",
+    "real-time"
+  ]
+}

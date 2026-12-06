@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseCheck QNX8 — Host-Based QNX SDP 8.0 Safety & Buildfile Workbench</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --panel-2: #162038;
+      --border: #24324d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --info: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #0b1326 0%, #0f1e3a 100%);
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      background: rgba(56,189,248,0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .4px;
+    }
+    h1 { margin: 0; font-size: 21px; }
+    nav { display: flex; gap: 10px; flex-wrap: wrap; }
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    nav a.primary {
+      background: var(--accent);
+      color: #061322;
+      border-color: var(--accent);
+    }
+    main { max-width: 1360px; margin: 0 auto; padding: 22px 24px 48px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+    .kpi .val { font-size: 28px; font-weight: 800; margin-top: 4px; }
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    button, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.accent { background: var(--accent); color: #061322; border-color: var(--accent); }
+    textarea {
+      width: 100%;
+      min-height: 410px;
+      background: #050a14;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    .finding {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .finding.error { border-left-color: var(--err); }
+    .finding.warning { border-left-color: var(--warn); }
+    .finding.info { border-left-color: var(--info); }
+    .finding-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: .5px;
+    }
+    .pill.error { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .pill.warning { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .pill.info { background: rgba(129,140,248,.18); color: #c7d2fe; }
+    .pill.ok { background: rgba(34,197,94,.18); color: #86efac; }
+    .fix { color: #93c5fd; font-size: 12.5px; margin-top: 5px; }
+    .code-snip {
+      margin-top: 6px; padding: 5px 8px; border-radius: 6px;
+      background: #060b16; font-family: Consolas, monospace; font-size: 12px; color: #cbd5e1;
+      overflow-x: auto;
+    }
+    .findings-list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; }
+    .scaffold-bar {
+      margin-top: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    pre.preview {
+      background: #050a14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 290px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div>
+        <h1>PulseCheck QNX8 <span class="badge">QNX SDP 8.0 HOST TOOL</span></h1>
+        <div style="color:var(--muted);font-size:13px;">Static RTOS Safety Analyzer · 7.1 → 8.0 Migration Linter · mkifs .build Auditor · SARIF 2.1.0 CI</div>
+      </div>
+    </div>
+    <nav>
+      <a href="codelab.html" class="primary">6-Step QNX 8.0 Codelab →</a>
+      <a href="https://github.com/trantai2911-ai/pulsecheck-qnx8" target="_blank">GitHub Repo</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi"><div class="label">QNX 8.0 Readiness</div><div class="val" id="kpiScore">--</div></div>
+      <div class="kpi"><div class="label">Critical Errors</div><div class="val" id="kpiErr" style="color:var(--err)">0</div></div>
+      <div class="kpi"><div class="label">RT / Safety Warnings</div><div class="val" id="kpiWarn" style="color:var(--warn)">0</div></div>
+      <div class="kpi"><div class="label">Rules Active</div><div class="val" style="color:var(--accent)">19</div></div>
+    </section>
+
+    <section class="workspace">
+      <div class="card">
+        <div class="toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <strong>Source / Buildfile Input</strong>
+            <select id="modeSelect">
+              <option value="code">C / C++ / Makefile (QNX 8.0 Code)</option>
+              <option value="build">mkifs IFS Buildfile (*.build)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnLegacyC">Load Legacy 7.1 C</button>
+            <button id="btnLegacyBuild">Load Legacy .build</button>
+            <button id="btnCleanC">Load Audited QNX 8.0 C</button>
+            <button id="btnCleanBuild">Load Audited .build</button>
+          </div>
+        </div>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="toolbar">
+          <span style="color:var(--muted);font-size:12px;">100% client-side deterministic engine — mirrors <code>pulsecheck-qnx8 scan</code> CLI rules.</span>
+          <div style="display:flex;gap:8px;">
+            <button id="btnSarif">Download SARIF 2.1.0</button>
+            <button id="btnScan" class="accent">Run QNX 8.0 Audit</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <strong>QNX SDP 8.0 Diagnostics & Remediations</strong>
+          <span id="gradeBadge" class="pill ok">READY</span>
+        </div>
+        <div id="findingsList" class="findings-list"></div>
+      </div>
+    </section>
+
+    <section class="scaffold-bar">
+      <div class="toolbar" style="margin-bottom:10px;">
+        <div>
+          <strong>QNX 8.0 IFS Buildfile & CMake Toolchain Generator</strong>
+          <div style="color:var(--muted);font-size:12.5px;">Generate audited <code>mkifs</code> buildfiles for QEMU (<code>x86_64</code>) or Raspberry Pi 5 (<code>aarch64le</code>) with <code>procnto-smp-instr</code>, <code>io-sock</code>, <code>slogger2</code>, and non-root UID isolation.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="archSelect">
+            <option value="x86_64">x86_64 (QEMU / PC)</option>
+            <option value="aarch64le">aarch64le (Raspberry Pi 5 / ARM64)</option>
+          </select>
+          <button id="btnGenBuild" class="accent">Preview Audited .build</button>
+        </div>
+      </div>
+      <pre id="scaffoldPreview" class="preview"></pre>
+    </section>
+  </main>
+
+  <script>
+    const CODE_RULES = [
+      { id: 'QNX8-MIG-001', severity: 'error', title: 'Legacy io-pkt network stack referenced (removed in QNX 8.0)', rx: /\bio-pkt(?:-[a-z0-9_-]+)?\b/gi, fix: 'Migrate networking startup and drivers from io-pkt-* to io-sock and devs-* modules.' },
+      { id: 'QNX8-MIG-002', severity: 'error', title: '32-bit target architecture flag (QNX 8.0 is 64-bit only)', rx: /(?:^|[^a-z0-9_]|-V)(gcc_ntox86(?!_64)|gcc_ntoarmle|armle-v7|armv7le)\b/gi, fix: 'Switch qcc variant to -Vgcc_ntox86_64 (QEMU) or -Vgcc_ntoaarch64le (ARM64/RPi5).' },
+      { id: 'QNX8-MIG-003', severity: 'warning', title: 'Deprecated slogger/slogf API instead of slogger2 (slog2f)', rx: /\b(slogf\s*\(|slogi\s*\(|slogger\b(?!2))/g, fix: 'Use #include <sys/slog2.h> with slog2_register() and slog2f().' },
+      { id: 'QNX8-RT-001', severity: 'error', title: 'Direct InterruptAttach() ISR handler used instead of InterruptAttachEvent()', rx: /\bInterruptAttach\s*\(/g, fix: 'Use InterruptAttachEvent() delivering a SIGEV_PULSE to an InterruptWait_r() handler thread.' },
+      { id: 'QNX8-RT-002', severity: 'warning', title: 'ChannelCreate(0) omits explicit priority/disconnect flags', rx: /\bChannelCreate\s*\(\s*0\s*\)/g, fix: 'Specify _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK (and _NTO_CHF_FIXED_PRIORITY if intended).' },
+      { id: 'QNX8-RT-003', severity: 'warning', title: 'pthread_mutex_init() with NULL attributes (no PTHREAD_PRIO_INHERIT)', rx: /\bpthread_mutex_init\s*\([^,]+,\s*NULL\s*\)/g, fix: 'Configure pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT).' },
+      { id: 'QNX8-RT-004', severity: 'warning', title: 'Non-monotonic sleep() / usleep() in RT code', rx: /\b(sleep|usleep)\s*\(/g, fix: 'Use clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_ts, NULL).' },
+      { id: 'QNX8-RT-005', severity: 'warning', title: 'Dynamic heap allocation (malloc/calloc/realloc) in RT IPC source', rx: /\b(malloc|calloc|realloc)\s*\(/g, req: /\b(MsgReceive|InterruptWait|clock_nanosleep|while\s*\(\s*1\s*\))/, fix: 'Pre-allocate fixed pools or stack buffers before entering the RT loop.' },
+      { id: 'QNX8-SEC-001', severity: 'warning', title: 'ThreadCtl(_NTO_TCTL_IO) without procmgr_ability() privilege drop', rx: /\bThreadCtl\s*\(\s*_NTO_TCTL_IO(?:_PRIV)?\b/g, neg: /\bprocmgr_ability\s*\(/, fix: 'Retain minimal abilities via procmgr_ability(..., PROCMGR_AID_EOL) and drop root UID.' },
+      { id: 'QNX8-SEC-002', severity: 'error', title: 'Unsafe unbounded C string function (strcpy/strcat/sprintf/gets)', rx: /\b(strcpy|strcat|sprintf|gets)\s*\(/g, fix: 'Use bounded strlcpy(), strlcat(), or snprintf().' },
+      { id: 'QNX8-IPC-001', severity: 'info', title: 'MsgReceive() without rcvid == 0 pulse guard', rx: /\bMsgReceive\s*\(/g, neg: /rcvid\s*==\s*0|0\s*==\s*rcvid|_PULSE_CODE_/, fix: 'Branch on if (rcvid == 0) { handle_pulse(); continue; } before MsgReply().' },
+      { id: 'QNX8-API-001', severity: 'info', title: 'Resource manager without secpol_transition_type()', rx: /\b(resmgr_attach|name_attach)\s*\(/g, neg: /\bsecpol_transition_type\s*\(/, fix: 'Call secpol_transition_type(NULL, NULL, 0) after init for QNX 8.0 secpol confinement.' },
+    ];
+
+    const BUILD_RULES = [
+      { id: 'QNX8-IFS-001', severity: 'error', title: 'Missing QNX 8.0 microkernel (procnto-smp-instr)', check: t => !/\bprocnto-smp-instr\b/.test(t), fix: 'Add procnto-smp-instr in the [virtual=...] boot block.' },
+      { id: 'QNX8-IFS-002', severity: 'error', title: 'Legacy QNX 7.1 io-pkt daemon in .build file', check: t => /\bio-pkt(?:-[a-z0-9_-]+)?\b/i.test(t), fix: 'Replace io-pkt-* with io-sock and QNX 8.0 devs-*.so drivers.' },
+      { id: 'QNX8-IFS-003', severity: 'error', title: '32-bit [virtual=...] header (QNX 8.0 is 64-bit only)', check: t => /\[virtual=(x86(?!_64)|armle-v7|armv7le)\b/i.test(t), fix: 'Use [virtual=x86_64,bios +compress] or [virtual=aarch64le,raw +compress].' },
+      { id: 'QNX8-IFS-004', severity: 'warning', title: 'slogger2 missing in [+script] startup-script', check: t => /\[\+script\]/.test(t) && !/\bslogger2\b/.test(t), fix: 'Start slogger2 & and waitfor /dev/slog2 early in startup-script.' },
+      { id: 'QNX8-IFS-005', severity: 'warning', title: 'Missing ldqnx-64.so.2 / libc.so runtime linker', check: t => !/\bldqnx-64\.so\.2\b/.test(t) && !/\blibc\.so\b/.test(t), fix: 'Add [type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so and libc.so.' },
+      { id: 'QNX8-IFS-006', severity: 'warning', title: 'Daemons launched without waitfor synchronization', check: t => /\[\+script\]/.test(t) && /\b(io-sock|io-pkt|devc-|devb-|slogger2)\b/.test(t) && !/\bwaitfor\b/.test(t), fix: 'Add waitfor /dev/slog2 and waitfor /dev/socket to eliminate boot races.' },
+      { id: 'QNX8-IFS-007', severity: 'info', title: 'No non-root [uid=...] or on -u privilege drop', check: t => !/\[[^\]]*uid\s*=\s*[1-9]/.test(t) && !/\bon\s+-u\s+[1-9]/.test(t), fix: 'Drop root privileges via on -u 100:100 or [uid=100 gid=100].' },
+    ];
+
+    const SAMPLES = {
+      legacyC: `/* Legacy QNX 7.1 Sensor Daemon (qcc -Vgcc_ntox86) */\n#include <pthread.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n#include <sys/neutrino.h>\n#include <sys/slog.h>\n\nstatic pthread_mutex_t g_lock;\nint main(void) {\n    ThreadCtl(_NTO_TCTL_IO, 0);\n    pthread_mutex_init(&g_lock, NULL);\n    slogf(1, 5, "Starting legacy io-pkt-v6-hc bridge");\n    InterruptAttach(12, NULL, NULL, 0, 0);\n    int chid = ChannelCreate(0);\n    char msg[128], out[64];\n    while (1) {\n        int rcvid = MsgReceive(chid, msg, sizeof(msg), NULL);\n        char *tmp = malloc(256);\n        strcpy(out, msg);\n        MsgReply(rcvid, 0, out, strlen(out) + 1);\n        free(tmp);\n        usleep(10000);\n    }\n}`,
+      legacyBuild: `# Legacy QNX 7.1 32-bit x86 Buildfile\n[virtual=x86,bios +compress] .bootstrap = {\n    startup-bios\n    PATH=/proc/boot procnto-smp\n}\n[+script] startup-script = {\n    devc-con &\n    io-pkt-v6-hc -d e1000 &\n    /proc/boot/sensor_daemon &\n}\ndevc-con\nio-pkt-v6-hc\nsensor_daemon`,
+      cleanC: `/* Audited QNX SDP 8.0 RT Service (qcc -Vgcc_ntox86_64) */\n#include <pthread.h>\n#include <stdio.h>\n#include <time.h>\n#include <sys/neutrino.h>\n#include <sys/procmgr.h>\n#include <sys/slog2.h>\n#include <secpol/secpol.h>\n\nint main(void) {\n    pthread_mutex_t lock;\n    pthread_mutexattr_t attr;\n    pthread_mutexattr_init(&attr);\n    pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT);\n    pthread_mutex_init(&lock, &attr);\n    int chid = ChannelCreate(_NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK);\n    procmgr_ability(0, PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_PUBLIC_CHANNEL, PROCMGR_AID_EOL);\n    secpol_transition_type(NULL, NULL, 0);\n    struct timespec next_ts;\n    clock_gettime(CLOCK_MONOTONIC, &next_ts);\n    char msg[128], reply[64];\n    for (int i = 0; i < 10; i++) {\n        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_ts, NULL);\n        int rcvid = MsgReceive(chid, msg, sizeof(msg), NULL);\n        if (rcvid == 0) continue;\n        snprintf(reply, sizeof(reply), "OK");\n        MsgReply(rcvid, 0, reply, 3);\n    }\n}`,
+      cleanBuild: `# Audited QNX SDP 8.0 x86_64 QEMU Buildfile\n[virtual=x86_64,bios +compress]\nboot = {\n    startup-x86 -v\n    PATH=/proc/boot:/bin LD_LIBRARY_PATH=/proc/boot:/lib procnto-smp-instr -v\n}\n[+script] startup-script = {\n    slogger2 &\n    waitfor /dev/slog2 5\n    io-sock -m pci -d devs-virtio.so &\n    waitfor /dev/socket 5\n    on -u 100:100 /proc/boot/rt-telemetry-svc &\n}\n[type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so\nlibc.so\nlibslog2.so\nlibsecpol.so\nslogger2\nio-sock\ndevs-virtio.so\n[perms=0755 uid=100 gid=100] /proc/boot/rt-telemetry-svc=rt-telemetry-svc`,
+    };
+
+    const editor = document.getElementById('editor');
+    const modeSelect = document.getElementById('modeSelect');
+    let lastFindings = [];
+
+    function runAudit() {
+      const raw = editor.value;
+      const mode = modeSelect.value;
+      const findings = [];
+
+      if (mode === 'build') {
+        const cleaned = raw.split('\n').map(l => l.trimStart().startsWith('#') ? '' : l).join('\n');
+        for (const r of BUILD_RULES) {
+          if (r.check(cleaned)) findings.push({ ruleId: r.id, severity: r.severity, title: r.title, line: 1, excerpt: raw.split('\n')[0] || '', fix: r.fix });
+        }
+      } else {
+        const cleaned = raw.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/\/\/[^\n]*/g, m => ' '.repeat(m.length));
+        for (const r of CODE_RULES) {
+          if (r.req && !r.req.test(cleaned)) continue;
+          if (r.neg && r.neg.test(cleaned)) continue;
+          const rx = new RegExp(r.rx.source, r.rx.flags);
+          let m;
+          while ((m = rx.exec(cleaned)) !== null) {
+            const line = raw.slice(0, m.index).split('\n').length;
+            const excerpt = (raw.split('\n')[line - 1] || '').trim();
+            findings.push({ ruleId: r.id, severity: r.severity, title: r.title, line, excerpt, fix: r.fix });
+          }
+        }
+      }
+
+      lastFindings = findings;
+      const errors = findings.filter(f => f.severity === 'error').length;
+      const warnings = findings.filter(f => f.severity === 'warning').length;
+      const infos = findings.filter(f => f.severity === 'info').length;
+      const score = Math.max(0, 100 - errors * 18 - warnings * 6 - infos * 2);
+      const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F';
+
+      document.getElementById('kpiScore').textContent = `${score}/100 (${grade})`;
+      document.getElementById('kpiScore').style.color = score >= 90 ? 'var(--ok)' : score >= 55 ? 'var(--warn)' : 'var(--err)';
+      document.getElementById('kpiErr').textContent = errors;
+      document.getElementById('kpiWarn').textContent = warnings;
+
+      const gb = document.getElementById('gradeBadge');
+      gb.textContent = findings.length === 0 ? 'GRADE A · QNX 8.0 READY' : `${findings.length} DIAGNOSTICS · GRADE ${grade}`;
+      gb.className = 'pill ' + (errors > 0 ? 'error' : warnings > 0 ? 'warning' : 'ok');
+
+      const list = document.getElementById('findingsList');
+      list.innerHTML = '';
+      if (findings.length === 0) {
+        list.innerHTML = '<div class="finding" style="border-left-color:var(--ok);"><strong>Zero QNX 8.0 issues detected.</strong><div class="fix" style="color:#86efac;">Ready for qcc cross-compilation and mkifs image generation on QNX SDP 8.0.</div></div>';
+        return;
+      }
+      for (const f of findings) {
+        const el = document.createElement('div');
+        el.className = `finding ${f.severity}`;
+        el.innerHTML = `
+          <div class="finding-head">
+            <strong>[${f.ruleId}] Line ${f.line}</strong>
+            <span class="pill ${f.severity}">${f.severity}</span>
+          </div>
+          <div style="margin-top:4px;font-weight:600;">${f.title}</div>
+          ${f.excerpt ? `<div class="code-snip">${f.excerpt.replace(/</g,'&lt;')}</div>` : ''}
+          <div class="fix">Fix: ${f.fix}</div>
+        `;
+        list.appendChild(el);
+      }
+    }
+
+    function updateScaffoldPreview() {
+      const arch = document.getElementById('archSelect').value;
+      const hdr = arch === 'aarch64le' ? '[virtual=aarch64le,raw +compress]' : '[virtual=x86_64,bios +compress]';
+      const startup = arch === 'aarch64le' ? 'startup-bcm2712-rpi5 -v' : 'startup-x86 -v';
+      const drv = arch === 'aarch64le' ? 'devs-genet.so' : 'devs-virtio.so';
+      const qcc = arch === 'aarch64le' ? 'gcc_ntoaarch64le' : 'gcc_ntox86_64';
+      document.getElementById('scaffoldPreview').textContent =
+`# Build: qcc -V${qcc} -O2 -Wall -Wextra -o rt-telemetry-svc main.c -lslog2 -lsecpol
+# Image: mkifs -v qnx8-${arch}.build qnx8-${arch}.ifs
+${hdr}
+boot = {
+    ${startup}
+    PATH=/proc/boot:/bin LD_LIBRARY_PATH=/proc/boot:/lib procnto-smp-instr -v
+}
+[+script] startup-script = {
+    slogger2 &
+    waitfor /dev/slog2 5
+    io-sock -m pci -d ${drv} &
+    waitfor /dev/socket 5
+    on -u 100:100 /proc/boot/rt-telemetry-svc &
+}
+[type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so
+libc.so
+libslog2.so
+libsecpol.so
+slogger2
+io-sock
+${drv}
+[perms=0755 uid=100 gid=100] /proc/boot/rt-telemetry-svc=rt-telemetry-svc`;
+    }
+
+    document.getElementById('btnLegacyC').onclick = () => { modeSelect.value = 'code'; editor.value = SAMPLES.legacyC; runAudit(); };
+    document.getElementById('btnLegacyBuild').onclick = () => { modeSelect.value = 'build'; editor.value = SAMPLES.legacyBuild; runAudit(); };
+    document.getElementById('btnCleanC').onclick = () => { modeSelect.value = 'code'; editor.value = SAMPLES.cleanC; runAudit(); };
+    document.getElementById('btnCleanBuild').onclick = () => { modeSelect.value = 'build'; editor.value = SAMPLES.cleanBuild; runAudit(); };
+    document.getElementById('btnScan').onclick = runAudit;
+    document.getElementById('btnGenBuild').onclick = updateScaffoldPreview;
+    document.getElementById('archSelect').onchange = updateScaffoldPreview;
+    document.getElementById('btnSarif').onclick = () => {
+      const sarif = {
+        $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+        version: '2.1.0',
+        runs: [{
+          tool: { driver: { name: 'PulseCheck QNX8', version: '1.0.0' } },
+          results: lastFindings.map(f => ({
+            ruleId: f.ruleId,
+            level: f.severity === 'info' ? 'note' : f.severity,
+            message: { text: `${f.title} — ${f.fix}` },
+            locations: [{ physicalLocation: { artifactLocation: { uri: modeSelect.value === 'build' ? 'image.build' : 'main.c' }, region: { startLine: f.line } } }]
+          }))
+        }]
+      };
+      const blob = new Blob([JSON.stringify(sarif, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pulsecheck-qnx8.sarif.json';
+      a.click();
+    };
+
+    editor.value = SAMPLES.legacyC;
+    runAudit();
+    updateScaffoldPreview();
+  </script>
+</body>
+</html>

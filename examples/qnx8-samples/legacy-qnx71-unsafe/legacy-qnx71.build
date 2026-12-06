@@ -1,0 +1,15 @@
+# Legacy QNX 7.1 32-bit x86 Buildfile (Fails QNX 8.0 Migration Checks)
+[virtual=x86,bios +compress] .bootstrap = {
+    startup-bios
+    PATH=/proc/boot procnto-smp
+}
+
+[+script] startup-script = {
+    devc-con &
+    io-pkt-v6-hc -d e1000 &
+    /proc/boot/sensor_daemon &
+}
+
+devc-con
+io-pkt-v6-hc
+sensor_daemon

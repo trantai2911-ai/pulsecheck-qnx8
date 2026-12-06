@@ -1,0 +1,778 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "PulseCheck QNX8",
+          "version": "1.0.0",
+          "informationUri": "https://github.com/trantai2911-ai/pulsecheck-qnx8",
+          "rules": [
+            {
+              "id": "QNX8-MIG-001",
+              "name": "QNX8MIG001",
+              "shortDescription": {
+                "text": "Legacy io-pkt network stack referenced (removed in QNX 8.0)"
+              },
+              "fullDescription": {
+                "text": "QNX SDP 8.0 replaces io-pkt with the FreeBSD-derived io-sock high-performance networking stack. Remediation: Migrate networking startup, drivers, and sysctl calls from io-pkt-* to io-sock and devs-* modules."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "Migration (7.1 -> 8.0)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Migration (7.1 -> 8.0)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-MIG-002",
+              "name": "QNX8MIG002",
+              "shortDescription": {
+                "text": "32-bit target architecture flag (QNX 8.0 is 64-bit only)"
+              },
+              "fullDescription": {
+                "text": "QNX Neutrino RTOS 8.0 supports 64-bit targets exclusively (x86_64 and aarch64le). Remediation: Update qcc variant flags to -Vgcc_ntox86_64 (QEMU/x86_64) or -Vgcc_ntoaarch64le (Raspberry Pi 5 / ARM64)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "Migration (7.1 -> 8.0)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Migration (7.1 -> 8.0)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-MIG-003",
+              "name": "QNX8MIG003",
+              "shortDescription": {
+                "text": "Deprecated slogger/slogf API instead of slogger2 (slog2f)"
+              },
+              "fullDescription": {
+                "text": "slogger2 provides lock-free circular ring buffers with low-overhead structured logging suited for QNX 8.0. Remediation: Switch to #include <sys/slog2.h> with slog2_register() and slog2f() / slog2fa()."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Migration (7.1 -> 8.0)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Migration (7.1 -> 8.0)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-RT-001",
+              "name": "QNX8RT001",
+              "shortDescription": {
+                "text": "Direct InterruptAttach() ISR handler used instead of InterruptAttachEvent()"
+              },
+              "fullDescription": {
+                "text": "InterruptAttach() runs custom code in kernel ISR context, increasing worst-case interrupt latency and risking system crashes in QNX 8.0. Remediation: Prefer InterruptAttachEvent() delivering a SIGEV_PULSE to a high-priority InterruptWait_r() handler thread."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "Real-Time Safety",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Real-Time Safety"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-RT-002",
+              "name": "QNX8RT002",
+              "shortDescription": {
+                "text": "ChannelCreate() without explicit priority-inheritance / fixed-priority policy review"
+              },
+              "fullDescription": {
+                "text": "Passing 0 to ChannelCreate() omits explicit _NTO_CHF_PRIVATE / _NTO_CHF_DISCONNECT / priority-inheritance flags needed for deterministic server behavior. Remediation: Set explicit channel flags (e.g., _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK) and document whether client priority inheritance or _NTO_CHF_FIXED_PRIORITY is intended."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Real-Time Safety",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Real-Time Safety"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-RT-003",
+              "name": "QNX8RT003",
+              "shortDescription": {
+                "text": "pthread_mutex_init() with NULL attributes (no PTHREAD_PRIO_INHERIT)"
+              },
+              "fullDescription": {
+                "text": "Default mutex attributes omit explicit protocol configuration; real-time threads sharing locks risk unbounded priority inversion. Remediation: Configure pthread_mutexattr_t with pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT) and PTHREAD_MUTEX_ERRORCHECK during debug."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Real-Time Safety",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Real-Time Safety"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-RT-004",
+              "name": "QNX8RT004",
+              "shortDescription": {
+                "text": "Non-monotonic wall-clock sleep() / usleep() used in RT code"
+              },
+              "fullDescription": {
+                "text": "sleep()/usleep() suffer from cumulative drift and coarse granularity in periodic control loops. Remediation: Use clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_wakeup, NULL) or timer_create(CLOCK_MONOTONIC, ...) with SIGEV_PULSE."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Real-Time Determinism",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Real-Time Determinism"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-RT-005",
+              "name": "QNX8RT005",
+              "shortDescription": {
+                "text": "Dynamic heap allocation (malloc/calloc/realloc) detected inside source with RT IPC/loop"
+              },
+              "fullDescription": {
+                "text": "Heap allocations in real-time IPC loops cause non-deterministic latency spikes and memory fragmentation. Remediation: Pre-allocate fixed-size pools or stack buffers before entering the MsgReceive()/control loop."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "Real-Time Determinism",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "Real-Time Determinism"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-SEC-001",
+              "name": "QNX8SEC001",
+              "shortDescription": {
+                "text": "Privileged ThreadCtl(_NTO_TCTL_IO) requested without procmgr_ability() drop"
+              },
+              "fullDescription": {
+                "text": "Processes that acquire I/O privileges and remain root violate QNX least-privilege hardening guidelines. Remediation: Use procmgr_ability() with PROCMGR_AID_EOL to retain only required abilities, then drop root UID/GID via setgid()/setuid()."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "QNX Security & Least Privilege",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "QNX Security & Least Privilege"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-SEC-002",
+              "name": "QNX8SEC002",
+              "shortDescription": {
+                "text": "Unsafe unbounded C string call (strcpy/sprintf/gets) in RTOS component"
+              },
+              "fullDescription": {
+                "text": "Buffer overflows in safety-critical QNX services compromise deterministic isolation. Remediation: Replace with bounded strlcpy(), strlcat(), snprintf(), or fgets() with explicit buffer sizes."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "QNX Security & Least Privilege",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "QNX Security & Least Privilege"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IPC-001",
+              "name": "QNX8IPC001",
+              "shortDescription": {
+                "text": "MsgReceive() call without pulse-handling branch (rcvid == 0 check)"
+              },
+              "fullDescription": {
+                "text": "QNX MsgReceive() returns rcvid == 0 for asynchronous kernel/disconnect pulses; treating a pulse as a message breaks MsgReply(). Remediation: Always branch on if (rcvid == 0) { handle_pulse(&msg.pulse); continue; } before calling MsgReply()."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "QNX Native IPC",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "QNX Native IPC"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-API-001",
+              "name": "QNX8API001",
+              "shortDescription": {
+                "text": "Resource manager or server uses MsgSend/MsgReceive without secpol transition"
+              },
+              "fullDescription": {
+                "text": "QNX 8.0 Security Policies (secpol) confine resource managers to narrow filesystem and IPC permissions. Remediation: Consider calling secpol_transition_type(NULL, NULL, 0) after initialization when deploying with a QNX security policy."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "QNX 8.0 Best Practices",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "QNX 8.0 Best Practices"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-001",
+              "name": "QNX8IFS001",
+              "shortDescription": {
+                "text": "Missing QNX 8.0 microkernel (procnto-smp-instr) in IFS buildfile"
+              },
+              "fullDescription": {
+                "text": "Every QNX 8.0 bootable Image File System (.build) requires the 64-bit SMP instrumented microkernel procnto-smp-instr. Remediation: Add PATH=/proc/boot:/bin LD_LIBRARY_PATH=/proc/boot:/lib procnto-smp-instr in the [virtual=...] boot section."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-002",
+              "name": "QNX8IFS002",
+              "shortDescription": {
+                "text": "Legacy QNX 7.1 io-pkt daemon found in QNX 8.0 .build file"
+              },
+              "fullDescription": {
+                "text": "io-pkt is removed in QNX SDP 8.0; booting with io-pkt fails mkifs or runtime network initialization. Remediation: Replace io-pkt-* with io-sock and QNX 8.0 network driver modules (e.g., devs-virtio.so for QEMU or devs-genet.so for RPi5)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-003",
+              "name": "QNX8IFS003",
+              "shortDescription": {
+                "text": "32-bit [virtual=...] target in QNX 8.0 buildfile (must be x86_64 or aarch64le)"
+              },
+              "fullDescription": {
+                "text": "QNX 8.0 only supports 64-bit virtual boot headers ([virtual=x86_64,...] or [virtual=aarch64le,...]). Remediation: Update the header to [virtual=x86_64,bios +compress] (QEMU) or [virtual=aarch64le,raw +compress] (ARM64/RPi5)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-004",
+              "name": "QNX8IFS004",
+              "shortDescription": {
+                "text": "slogger2 not started in [+script] startup-script"
+              },
+              "fullDescription": {
+                "text": "Starting slogger2 early in startup-script ensures kernel drivers and user services capture boot diagnostics. Remediation: Launch slogger2 & and waitfor /dev/slog2 before starting drivers and application services."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-005",
+              "name": "QNX8IFS005",
+              "shortDescription": {
+                "text": "Dynamic linker (ldqnx-64.so.2) or libc.so not explicitly listed in IFS payload"
+              },
+              "fullDescription": {
+                "text": "Dynamically linked QNX 8.0 binaries fail to launch at boot if libc.so / ldqnx-64.so.2 are omitted from the IFS. Remediation: Include [type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so and libc.so in the buildfile payload."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-006",
+              "name": "QNX8IFS006",
+              "shortDescription": {
+                "text": "Background daemon launched without waitfor synchronization in startup-script"
+              },
+              "fullDescription": {
+                "text": "Launching dependent services immediately after daemons without waitfor causes non-deterministic boot race conditions. Remediation: Add waitfor /dev/slog2, waitfor /dev/ser1, or waitfor /dev/socket after starting background daemons."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            },
+            {
+              "id": "QNX8-IFS-007",
+              "name": "QNX8IFS007",
+              "shortDescription": {
+                "text": "No explicit [uid=...] / [gid=...] non-root privilege drop in buildfile payload"
+              },
+              "fullDescription": {
+                "text": "Running application services with non-zero UID/GID (via [uid=100 gid=100] or on -u) enforces QNX least-privilege isolation. Remediation: Run user-space daemons with non-root UID/GID via `on -u 100:100` or buildfile `[uid=100 gid=100]` attributes."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "category": "IFS Buildfile (mkifs)",
+                "tags": [
+                  "qnx8",
+                  "rtos",
+                  "IFS Buildfile (mkifs)"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "QNX8-MIG-002",
+          "level": "error",
+          "message": {
+            "text": "32-bit target architecture flag (QNX 8.0 is 64-bit only) — Update qcc variant flags to -Vgcc_ntox86_64 (QEMU/x86_64) or -Vgcc_ntoaarch64le (Raspberry Pi 5 / ARM64)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/Makefile"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 11
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-001",
+          "level": "error",
+          "message": {
+            "text": "Missing QNX 8.0 microkernel (procnto-smp-instr) in IFS buildfile — Add PATH=/proc/boot:/bin LD_LIBRARY_PATH=/proc/boot:/lib procnto-smp-instr in the [virtual=...] boot section."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-002",
+          "level": "error",
+          "message": {
+            "text": "Legacy QNX 7.1 io-pkt daemon found in QNX 8.0 .build file — Replace io-pkt-* with io-sock and QNX 8.0 network driver modules (e.g., devs-virtio.so for QEMU or devs-genet.so for RPi5)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-003",
+          "level": "error",
+          "message": {
+            "text": "32-bit [virtual=...] target in QNX 8.0 buildfile (must be x86_64 or aarch64le) — Update the header to [virtual=x86_64,bios +compress] (QEMU) or [virtual=aarch64le,raw +compress] (ARM64/RPi5)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-004",
+          "level": "warning",
+          "message": {
+            "text": "slogger2 not started in [+script] startup-script — Launch slogger2 & and waitfor /dev/slog2 before starting drivers and application services."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-005",
+          "level": "warning",
+          "message": {
+            "text": "Dynamic linker (ldqnx-64.so.2) or libc.so not explicitly listed in IFS payload — Include [type=link] /usr/lib/ldqnx-64.so.2=/proc/boot/libc.so and libc.so in the buildfile payload."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-006",
+          "level": "warning",
+          "message": {
+            "text": "Background daemon launched without waitfor synchronization in startup-script — Add waitfor /dev/slog2, waitfor /dev/ser1, or waitfor /dev/socket after starting background daemons."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IFS-007",
+          "level": "note",
+          "message": {
+            "text": "No explicit [uid=...] / [gid=...] non-root privilege drop in buildfile payload — Run user-space daemons with non-root UID/GID via `on -u 100:100` or buildfile `[uid=100 gid=100]` attributes."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/legacy-qnx71.build"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-MIG-001",
+          "level": "error",
+          "message": {
+            "text": "Legacy io-pkt network stack referenced (removed in QNX 8.0) — Migrate networking startup, drivers, and sysctl calls from io-pkt-* to io-sock and devs-* modules."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 27,
+                  "startColumn": 34
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-MIG-003",
+          "level": "warning",
+          "message": {
+            "text": "Deprecated slogger/slogf API instead of slogger2 (slog2f) — Switch to #include <sys/slog2.h> with slog2_register() and slog2f() / slog2fa()."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 27,
+                  "startColumn": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-RT-001",
+          "level": "error",
+          "message": {
+            "text": "Direct InterruptAttach() ISR handler used instead of InterruptAttachEvent() — Prefer InterruptAttachEvent() delivering a SIGEV_PULSE to a high-priority InterruptWait_r() handler thread."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 30,
+                  "startColumn": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-RT-002",
+          "level": "warning",
+          "message": {
+            "text": "ChannelCreate() without explicit priority-inheritance / fixed-priority policy review — Set explicit channel flags (e.g., _NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK) and document whether client priority inheritance or _NTO_CHF_FIXED_PRIORITY is intended."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 33,
+                  "startColumn": 16
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-RT-003",
+          "level": "warning",
+          "message": {
+            "text": "pthread_mutex_init() with NULL attributes (no PTHREAD_PRIO_INHERIT) — Configure pthread_mutexattr_t with pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT) and PTHREAD_MUTEX_ERRORCHECK during debug."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 24,
+                  "startColumn": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-RT-004",
+          "level": "warning",
+          "message": {
+            "text": "Non-monotonic wall-clock sleep() / usleep() used in RT code — Use clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_wakeup, NULL) or timer_create(CLOCK_MONOTONIC, ...) with SIGEV_PULSE."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 47,
+                  "startColumn": 9
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-RT-005",
+          "level": "warning",
+          "message": {
+            "text": "Dynamic heap allocation (malloc/calloc/realloc) detected inside source with RT IPC/loop — Pre-allocate fixed-size pools or stack buffers before entering the MsgReceive()/control loop."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 41,
+                  "startColumn": 29
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-SEC-001",
+          "level": "warning",
+          "message": {
+            "text": "Privileged ThreadCtl(_NTO_TCTL_IO) requested without procmgr_ability() drop — Use procmgr_ability() with PROCMGR_AID_EOL to retain only required abilities, then drop root UID/GID via setgid()/setuid()."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 21,
+                  "startColumn": 5
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-SEC-002",
+          "level": "error",
+          "message": {
+            "text": "Unsafe unbounded C string call (strcpy/sprintf/gets) in RTOS component — Replace with bounded strlcpy(), strlcat(), snprintf(), or fgets() with explicit buffer sizes."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 43,
+                  "startColumn": 9
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "QNX8-IPC-001",
+          "level": "note",
+          "message": {
+            "text": "MsgReceive() call without pulse-handling branch (rcvid == 0 check) — Always branch on if (rcvid == 0) { handle_pulse(&msg.pulse); continue; } before calling MsgReply()."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "legacy-qnx71-unsafe/sensor_daemon.c"
+                },
+                "region": {
+                  "startLine": 39,
+                  "startColumn": 21
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNX SDP 8.0 Codelab — Zero to Audited Real-Time Service & QEMU IFS</title>
+  <style>
+    :root { --bg:#070d19; --panel:#0f172a; --border:#24324d; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+    header { padding:18px 28px; border-bottom:1px solid var(--border); background:#0b1326; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    a.btn { color:#061322; background:var(--accent); text-decoration:none; padding:8px 14px; border-radius:8px; font-weight:700; font-size:13px; }
+    .layout { max-width:1180px; margin:24px auto; padding:0 20px 60px; display:grid; grid-template-columns:280px 1fr; gap:24px; }
+    @media (max-width:860px){ .layout{ grid-template-columns:1fr; } }
+    aside { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; height:fit-content; position:sticky; top:18px; }
+    .step-btn { width:100%; text-align:left; background:transparent; color:var(--text); border:1px solid transparent; padding:10px 12px; border-radius:8px; cursor:pointer; font-size:13.5px; margin-bottom:6px; display:block; }
+    .step-btn.active { background:rgba(56,189,248,.14); border-color:rgba(56,189,248,.45); color:#fff; font-weight:700; }
+    article { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:26px 28px; }
+    pre { background:#050a14; border:1px solid var(--border); border-radius:10px; padding:14px; overflow-x:auto; font-family:Consolas,monospace; font-size:12.5px; color:#cbd5e1; }
+    code { color:#7dd3fc; }
+    .callout { background:rgba(34,197,94,.1); border-left:4px solid var(--ok); padding:12px 14px; border-radius:8px; margin:16px 0; font-size:14px; }
+    .nav-foot { display:flex; justify-content:space-between; margin-top:26px; padding-top:16px; border-top:1px solid var(--border); }
+    button.nav { background:#162038; color:#e2e8f0; border:1px solid var(--border); padding:9px 16px; border-radius:8px; cursor:pointer; font-weight:600; }
+    button.nav.primary { background:var(--accent); color:#061322; border-color:var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong style="font-size:18px;">QNX SDP 8.0 Interactive Codelab</strong>
+      <div style="color:var(--muted);font-size:13px;">From Legacy QNX 7.1 Patterns to an Audited QNX 8.0 Real-Time Service & Bootable QEMU IFS (~25 min)</div>
+    </div>
+    <a class="btn" href="index.html">← Open Live Static Analyzer</a>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar"></aside>
+    <article>
+      <div id="content"></div>
+      <div class="nav-foot">
+        <button class="nav" id="prevBtn">← Previous Step</button>
+        <span id="stepCounter" style="color:var(--muted);font-size:13px;"></span>
+        <button class="nav primary" id="nextBtn">Next Step →</button>
+      </div>
+    </article>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        title: '1. Install QNX SDP 8.0 & PulseCheck',
+        body: `<h2>Step 1: Set Up QNX Everywhere (SDP 8.0) & PulseCheck QNX8</h2>
+<p>QNX SDP 8.0 (via <strong>QNX Everywhere</strong>) provides the full commercial-grade 64-bit QNX Neutrino RTOS microkernel, <code>qcc</code> cross-compiler, <code>mkifs</code> image builder, and QEMU target support free for non-commercial use.</p>
+<pre># 1. Source your QNX SDP 8.0 environment (Linux/WSL/macOS)
+source ~/qnx800/qnxsdp-env.sh
+qcc -V   # Verify gcc_ntox86_64 and gcc_ntoaarch64le toolchains
+
+# 2. Clone PulseCheck QNX8 host workbench (zero external npm dependencies)
+git clone https://github.com/trantai2911-ai/pulsecheck-qnx8
+cd pulsecheck-qnx8
+npm test</pre>
+<div class="callout"><strong>Goal of this Codelab:</strong> Audit a broken legacy QNX 7.1 daemon, migrate every breaking API to QNX 8.0, harden its real-time determinism and least-privilege posture, and generate a bootable <code>x86_64</code> QEMU IFS image.</div>`
+      },
+      {
+        title: '2. Audit Legacy QNX 7.1 Code',
+        body: `<h2>Step 2: Scan a Legacy QNX 7.1 Project with PulseCheck QNX8</h2>
+<p>Run the host CLI on the bundled <code>legacy-qnx71-unsafe</code> sample to surface 18 real QNX 8.0 migration, RTOS safety, and <code>mkifs</code> errors:</p>
+<pre>node bin/pulsecheck-qnx8.mjs scan examples/qnx8-samples/legacy-qnx71-unsafe --strict</pre>
+<p>Key QNX 8.0 breaking changes caught immediately before touching target hardware:</p>
+<ul>
+  <li><code>QNX8-MIG-001</code>: <code>io-pkt-v6-hc</code> was removed in QNX 8.0 — migrate to <code>io-sock</code> + <code>devs-*.so</code>.</li>
+  <li><code>QNX8-MIG-002</code>: 32-bit <code>-Vgcc_ntox86</code> is unsupported — QNX 8.0 is 64-bit only (<code>x86_64</code> / <code>aarch64le</code>).</li>
+  <li><code>QNX8-RT-001</code>: Kernel-mode <code>InterruptAttach()</code> increases worst-case latency — prefer <code>InterruptAttachEvent()</code> + <code>SIGEV_PULSE</code>.</li>
+  <li><code>QNX8-IFS-001..007</code>: Missing <code>procnto-smp-instr</code>, <code>slogger2</code>, <code>ldqnx-64.so.2</code>, <code>waitfor</code>, and non-root UID isolation.</li>
+</ul>`
+      },
+      {
+        title: '3. Fix Real-Time IPC & Determinism',
+        body: `<h2>Step 3: Harden Real-Time Determinism & Priority Inheritance</h2>
+<p>In QNX Neutrino 8.0, deterministic response times require eliminating priority inversion, unbounded heap allocations, and clock drift inside your message loop:</p>
+<pre>/* 1. Enable Priority Inheritance on shared mutexes (fixes QNX8-RT-003) */
+pthread_mutexattr_t attr;
+pthread_mutexattr_init(&amp;attr);
+pthread_mutexattr_setprotocol(&amp;attr, PTHREAD_PRIO_INHERIT);
+pthread_mutex_init(&amp;g_state_lock, &amp;attr);
+
+/* 2. Explicit channel flags &amp; pulse guard (fixes QNX8-RT-002 &amp; QNX8-IPC-001) */
+int chid = ChannelCreate(_NTO_CHF_DISCONNECT | _NTO_CHF_UNBLOCK);
+int rcvid = MsgReceive(chid, &amp;msg, sizeof(msg), NULL);
+if (rcvid == 0) { handle_pulse(&amp;msg.pulse); continue; }
+
+/* 3. Absolute monotonic sleep — zero cumulative drift (fixes QNX8-RT-004) */
+clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &amp;next_ts, NULL);</pre>`
+      },
+      {
+        title: '4. Least Privilege (procmgr & secpol)',
+        body: `<h2>Step 4: Drop Root Privileges with procmgr_ability() & secpol</h2>
+<p>Never leave QNX 8.0 services running as unrestricted root after hardware or channel setup. Use <code>procmgr_ability()</code> and <code>secpol_transition_type()</code>:</p>
+<pre>#include &lt;sys/procmgr.h&gt;
+#include &lt;secpol/secpol.h&gt;
+
+procmgr_ability(0,
+    PROCMGR_ADN_NONROOT | PROCMGR_AOP_ALLOW | PROCMGR_AID_PUBLIC_CHANNEL,
+    PROCMGR_AID_EOL);
+secpol_transition_type(NULL, NULL, 0);</pre>
+<p>Combine this with <code>slogger2</code> (<code>slog2_register()</code> + <code>slog2f()</code>) instead of legacy <code>slogf()</code> for lock-free structured diagnostics.</p>`
+      },
+      {
+        title: '5. Scaffold & Build QNX 8.0 QEMU IFS',
+        body: `<h2>Step 5: Scaffold, Cross-Compile with qcc, and Assemble mkifs Image</h2>
+<p>Use PulseCheck's built-in generator to create a clean 100/100 Grade A QNX 8.0 starter workspace for QEMU (<code>x86_64</code>) or Raspberry Pi 5 (<code>aarch64le</code>):</p>
+<pre># 1. Scaffold audited workspace
+node bin/pulsecheck-qnx8.mjs scaffold ./my-qnx8-app --name rt-telemetry-svc --arch x86_64
+
+# 2. Verify 100/100 Grade A before compiling
+node bin/pulsecheck-qnx8.mjs scan ./my-qnx8-app --strict
+
+# 3. Cross-compile with QNX SDP 8.0 qcc and build IFS image
+cd my-qnx8-app
+make all ifs
+
+# 4. Boot in QEMU on your host machine (no hardware required!)
+bash ./run-qemu.sh qnx8-x86_64.ifs</pre>`
+      },
+      {
+        title: '6. Automate SARIF 2.1.0 in CI/CD',
+        body: `<h2>Step 6: Gate Every Pull Request with SARIF 2.1.0</h2>
+<p>Export standard SARIF 2.1.0 diagnostics so GitHub Code Scanning flags QNX 8.0 regressions inline on every PR:</p>
+<pre>node bin/pulsecheck-qnx8.mjs scan . --format sarif --out qnx8-audit.sarif.json --strict</pre>
+<div class="callout"><strong>Codelab Complete!</strong> Try pasting your own QNX <code>.c</code> or <code>.build</code> files into the <a href="index.html" style="color:#7dd3fc;">Live Browser Workbench</a> or download a SARIF report directly.</div>`
+      }
+    ];
+
+    let idx = 0;
+    const sidebar = document.getElementById('sidebar');
+    const content = document.getElementById('content');
+    const counter = document.getElementById('stepCounter');
+
+    function render() {
+      sidebar.innerHTML = '';
+      STEPS.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.className = 'step-btn' + (i === idx ? ' active' : '');
+        b.textContent = s.title;
+        b.onclick = () => { idx = i; render(); };
+        sidebar.appendChild(b);
+      });
+      content.innerHTML = STEPS[idx].body;
+      counter.textContent = `Step ${idx + 1} of ${STEPS.length}`;
+      document.getElementById('prevBtn').disabled = idx === 0;
+      document.getElementById('nextBtn').disabled = idx === STEPS.length - 1;
+    }
+
+    document.getElementById('prevBtn').onclick = () => { if (idx > 0) { idx--; render(); } };
+    document.getElementById('nextBtn').onclick = () => { if (idx < STEPS.length - 1) { idx++; render(); } };
+    render();
+  </script>
+</body>
+</html>
