@@ -64,6 +64,15 @@ node bin/pulsecheck-qnx8.mjs serve --port 4173
 
 ---
 
+## Live Screenshots
+
+![Legacy QNX 7.1 C Audit](./demo/screenshots/01-legacy-c.png)
+![Legacy mkifs .build Audit](./demo/screenshots/02-legacy-build.png)
+![Audited QNX 8.0 Grade A](./demo/screenshots/03-clean-qnx8.png)
+![6-Step Interactive QNX 8.0 Codelab](./demo/screenshots/04-codelab.png)
+
+---
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).
